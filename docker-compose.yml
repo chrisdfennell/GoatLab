@@ -1,0 +1,19 @@
+services:
+  goatlab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: goatlab
+    ports:
+      - "8080:8080"
+    volumes:
+      - goatlab-data:/app/data
+      - goatlab-media:/app/media
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - DatabasePath=/app/data/goatlab.db
+    restart: unless-stopped
+
+volumes:
+  goatlab-data:
+  goatlab-media:

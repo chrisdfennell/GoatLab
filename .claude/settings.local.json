@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet run:*)",
+      "Bash(ASPNETCORE_ENVIRONMENT=Development dotnet run --urls \"http://localhost:5051\")",
+      "Bash(wc -l \"f:/Programming/C#/GoatLab/src/GoatLab.Client/Pages\"/*/*.razor)",
+      "Bash(xargs ls:*)",
+      "Bash(dotnet build:*)",
+      "Bash(ASPNETCORE_ENVIRONMENT=Development dotnet run --urls \"http://localhost:5051\" --no-build)",
+      "Bash(taskkill //F //PID 28484)",
+      "Bash(tasklist)",
+      "Bash(curl -s -X PUT -H \"Content-Type: application/json\" -d '\"AIzaSyDmThF3S4Z9HaG6eZNb37SYX5Hv38Zms7k\"' http://localhost:5051/api/settings/googleMapsApiKey -w \"\\\\nHTTP %{http_code}\\\\n\")",
+      "Bash(curl -s http://localhost:5051/api/settings/googleMapsApiKey)",
+      "Bash(dotnet ef:*)",
+      "Bash(dotnet tool:*)",
+      "Bash(export PATH=\"$PATH:$HOME/.dotnet/tools\")",
+      "Bash(powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"F:\\\\Programming\\\\C#\\\\GoatLab\\\\scripts\\\\generate-icons.ps1\")"
+    ]
+  }
+}
