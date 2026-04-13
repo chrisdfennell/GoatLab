@@ -209,8 +209,15 @@
     {
         newLog.Date = logDate ?? DateTime.UtcNow;
         var amount = newLog.Amount;
-        await MilkSvc.CreateAsync(newLog);
-        Snackbar.Add($"Logged {amount:F1} lbs", Severity.Success);
+        try
+        {
+            await MilkSvc.CreateAsync(newLog);
+            Snackbar.Add($"Logged {amount:F1} lbs", Severity.Success);
+        }
+        catch (OfflineQueuedException)
+        {
+            Snackbar.Add($"Offline — {amount:F1} lbs queued to sync", Severity.Info);
+        }
         newLog = new() { GoatId = newLog.GoatId };
         await Task.WhenAll(LoadLogs(), LoadTrends());
     }

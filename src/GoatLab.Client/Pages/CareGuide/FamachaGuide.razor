@@ -236,27 +236,37 @@
     {
         if (logGoatId == null) return;
         var saved = 0;
+        var queued = 0;
         if (logFamacha.HasValue)
         {
-            await HealthSvc.CreateFamachaAsync(new FamachaScore
+            try
             {
-                GoatId = logGoatId.Value,
-                Score = logFamacha.Value,
-                Date = logDate ?? DateTime.UtcNow
-            });
-            saved++;
+                await HealthSvc.CreateFamachaAsync(new FamachaScore
+                {
+                    GoatId = logGoatId.Value,
+                    Score = logFamacha.Value,
+                    Date = logDate ?? DateTime.UtcNow
+                });
+                saved++;
+            }
+            catch (OfflineQueuedException) { queued++; }
         }
         if (logBcs.HasValue)
         {
-            await HealthSvc.CreateBcsAsync(new BodyConditionScore
+            try
             {
-                GoatId = logGoatId.Value,
-                Score = logBcs.Value,
-                Date = logDate ?? DateTime.UtcNow
-            });
-            saved++;
+                await HealthSvc.CreateBcsAsync(new BodyConditionScore
+                {
+                    GoatId = logGoatId.Value,
+                    Score = logBcs.Value,
+                    Date = logDate ?? DateTime.UtcNow
+                });
+                saved++;
+            }
+            catch (OfflineQueuedException) { queued++; }
         }
-        Snackbar.Add($"Logged {saved} score{(saved == 1 ? "" : "s")}", Severity.Success);
+        if (saved > 0) Snackbar.Add($"Logged {saved} score{(saved == 1 ? "" : "s")}", Severity.Success);
+        if (queued > 0) Snackbar.Add($"Offline — {queued} score{(queued == 1 ? "" : "s")} queued to sync", Severity.Info);
         logFamacha = null;
         logBcs = null;
     }

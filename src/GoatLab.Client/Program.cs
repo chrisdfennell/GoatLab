@@ -39,5 +39,6 @@ builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<WeatherService>();
 builder.Services.AddScoped<PwaService>();
 builder.Services.AddScoped<ShowService>();
+builder.Services.AddScoped<OfflineQueueService>();
 
 await builder.Build().RunAsync();

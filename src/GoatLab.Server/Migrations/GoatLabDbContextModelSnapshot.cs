@@ -1136,6 +1136,43 @@ namespace GoatLab.Server.Migrations
                     b.ToTable("KiddingRecords");
                 });
 
+            modelBuilder.Entity("GoatLab.Shared.Models.Lactation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DryOffDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FreshenDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GoatId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("KiddingRecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LactationNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KiddingRecordId");
+
+                    b.HasIndex("GoatId", "FreshenDate");
+
+                    b.ToTable("Lactations");
+                });
+
             modelBuilder.Entity("GoatLab.Shared.Models.LinearAppraisal", b =>
                 {
                     b.Property<int>("Id")
@@ -1488,6 +1525,55 @@ namespace GoatLab.Server.Migrations
                     b.HasIndex("GoatId");
 
                     b.ToTable("MilkLogs");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.MilkTestDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("AmLbs")
+                        .HasColumnType("REAL");
+
+                    b.Property<decimal?>("ButterfatPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GoatId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LactationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("PmLbs")
+                        .HasColumnType("REAL");
+
+                    b.Property<decimal?>("ProteinPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("SomaticCellCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("TestDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("TotalLbs")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LactationId");
+
+                    b.HasIndex("TestDate");
+
+                    b.ToTable("MilkTestDays");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.Pasture", b =>
@@ -2016,6 +2102,24 @@ namespace GoatLab.Server.Migrations
                     b.Navigation("KidGoat");
                 });
 
+            modelBuilder.Entity("GoatLab.Shared.Models.Lactation", b =>
+                {
+                    b.HasOne("GoatLab.Shared.Models.Goat", "Goat")
+                        .WithMany()
+                        .HasForeignKey("GoatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GoatLab.Shared.Models.KiddingRecord", "KiddingRecord")
+                        .WithMany()
+                        .HasForeignKey("KiddingRecordId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Goat");
+
+                    b.Navigation("KiddingRecord");
+                });
+
             modelBuilder.Entity("GoatLab.Shared.Models.LinearAppraisal", b =>
                 {
                     b.HasOne("GoatLab.Shared.Models.Goat", "Goat")
@@ -2064,6 +2168,17 @@ namespace GoatLab.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Goat");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.MilkTestDay", b =>
+                {
+                    b.HasOne("GoatLab.Shared.Models.Lactation", "Lactation")
+                        .WithMany("TestDays")
+                        .HasForeignKey("LactationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lactation");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.PastureConditionLog", b =>
@@ -2191,6 +2306,11 @@ namespace GoatLab.Server.Migrations
             modelBuilder.Entity("GoatLab.Shared.Models.KiddingRecord", b =>
                 {
                     b.Navigation("Kids");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.Lactation", b =>
+                {
+                    b.Navigation("TestDays");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.Medication", b =>
