@@ -347,6 +347,127 @@ public class HealthController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Per-goat health "needs attention" view — pulls overdue meds, FAMACHA at risk,
+    /// BCS slipping, weight loss flags, sick status into one structured response.
+    /// </summary>
+    [HttpGet("dashboard")]
+    public async Task<ActionResult<object>> GetHealthDashboard()
+    {
+        var now = DateTime.UtcNow;
+        var monthAgo = now.AddDays(-30);
+
+        // Overdue + upcoming medical records
+        var overdue = await _db.MedicalRecords
+            .Include(r => r.Goat)
+            .Where(r => r.NextDueDate != null && r.NextDueDate <= now)
+            .OrderBy(r => r.NextDueDate)
+            .Select(r => new {
+                r.Id, r.Title, r.GoatId, goatName = r.Goat.Name, dueDate = r.NextDueDate,
+                daysOverdue = (int)(now - r.NextDueDate!.Value).TotalDays
+            })
+            .ToListAsync();
+
+        var upcoming = await _db.MedicalRecords
+            .Include(r => r.Goat)
+            .Where(r => r.NextDueDate != null && r.NextDueDate > now && r.NextDueDate <= now.AddDays(14))
+            .OrderBy(r => r.NextDueDate)
+            .Select(r => new {
+                r.Id, r.Title, r.GoatId, goatName = r.Goat.Name, dueDate = r.NextDueDate,
+                daysUntil = (int)(r.NextDueDate!.Value - now).TotalDays
+            })
+            .ToListAsync();
+
+        // FAMACHA at risk: latest score per goat, score >= 3
+        var allFamacha = await _db.FamachaScores.Include(f => f.Goat).ToListAsync();
+        var latestFamacha = allFamacha
+            .GroupBy(f => f.GoatId)
+            .Select(g => g.OrderByDescending(f => f.Date).First())
+            .Where(f => f.Score >= 3)
+            .Select(f => new { f.GoatId, goatName = f.Goat.Name, score = f.Score, date = f.Date })
+            .ToList();
+
+        // BCS slipping: latest BCS <= 2 OR >= 4
+        var allBcs = await _db.BodyConditionScores.Include(b => b.Goat).ToListAsync();
+        var latestBcs = allBcs
+            .GroupBy(b => b.GoatId)
+            .Select(g => g.OrderByDescending(b => b.Date).First())
+            .Where(b => b.Score <= 2 || b.Score >= 4)
+            .Select(b => new {
+                b.GoatId, goatName = b.Goat.Name, score = b.Score, date = b.Date,
+                concern = b.Score <= 2 ? "underweight" : "overweight"
+            })
+            .ToList();
+
+        // Weight loss flag: latest weight in last 30 days lower than the previous one
+        var weightAlerts = new List<object>();
+        var weights = await _db.WeightRecords
+            .Include(w => w.Goat)
+            .Where(w => w.Date >= monthAgo.AddDays(-60))
+            .OrderBy(w => w.GoatId).ThenByDescending(w => w.Date)
+            .ToListAsync();
+        foreach (var grp in weights.GroupBy(w => w.GoatId))
+        {
+            var ordered = grp.OrderByDescending(w => w.Date).ToList();
+            if (ordered.Count >= 2)
+            {
+                var latest = ordered[0];
+                var prior = ordered[1];
+                if (latest.Date >= monthAgo && latest.Weight < prior.Weight)
+                {
+                    var lossPct = (prior.Weight - latest.Weight) / prior.Weight * 100;
+                    if (lossPct >= 5) // ignore tiny scale wobble
+                    {
+                        weightAlerts.Add(new {
+                            goatId = latest.GoatId,
+                            goatName = latest.Goat.Name,
+                            latestLbs = latest.Weight,
+                            priorLbs = prior.Weight,
+                            lossPct = Math.Round(lossPct, 1),
+                            since = prior.Date
+                        });
+                    }
+                }
+            }
+        }
+
+        var sick = await _db.Goats
+            .Where(g => !g.IsExternal && (g.Status == GoatStatus.Sick || g.Status == GoatStatus.AtVet))
+            .Select(g => new { g.Id, g.Name, status = g.Status.ToString() })
+            .ToListAsync();
+
+        var expiringMeds = await _db.MedicineCabinetItems
+            .Include(m => m.Medication)
+            .Where(m => m.ExpirationDate != null && m.ExpirationDate <= now.AddDays(30))
+            .OrderBy(m => m.ExpirationDate)
+            .Select(m => new {
+                m.Id, name = m.Medication.Name, expirationDate = m.ExpirationDate, m.Quantity, m.Unit,
+                expired = m.ExpirationDate < now
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            overdueMedical = overdue,
+            upcomingMedical = upcoming,
+            famachaAtRisk = latestFamacha,
+            bcsConcerns = latestBcs,
+            weightLoss = weightAlerts,
+            sickGoats = sick,
+            expiringMeds,
+            counts = new
+            {
+                overdue = overdue.Count,
+                upcoming = upcoming.Count,
+                famacha = latestFamacha.Count,
+                bcs = latestBcs.Count,
+                weightLoss = weightAlerts.Count,
+                sick = sick.Count,
+                expiringMeds = expiringMeds.Count
+            }
+        });
+    }
+
     private static DateTime CalculateNextDue(DateTime from, RecurrenceInterval interval) => interval switch
     {
         RecurrenceInterval.Weekly => from.AddDays(7),

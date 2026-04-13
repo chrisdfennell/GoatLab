@@ -40,5 +40,7 @@ builder.Services.AddScoped<WeatherService>();
 builder.Services.AddScoped<PwaService>();
 builder.Services.AddScoped<ShowService>();
 builder.Services.AddScoped<OfflineQueueService>();
+builder.Services.AddScoped<PurchaseService>();
+builder.Services.AddScoped<ProtocolService>();
 
 await builder.Build().RunAsync();

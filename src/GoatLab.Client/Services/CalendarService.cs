@@ -34,4 +34,34 @@ public class CalendarService
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadFromJsonAsync<ChecklistCompletion>();
     }
+
+    // Recurring chore expansion + occurrence completion
+    public Task<List<ExpandedOccurrence>?> GetExpandedAsync(DateTime from, DateTime to, bool? choresOnly = null)
+    {
+        var url = $"api/calendar/expanded?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}";
+        if (choresOnly.HasValue) url += $"&choresOnly={choresOnly.Value.ToString().ToLowerInvariant()}";
+        return _api.GetAsync<List<ExpandedOccurrence>>(url);
+    }
+
+    public Task CompleteOccurrenceAsync(int eventId, DateTime occurrenceDate, string? notes = null) =>
+        _api.PostAsync($"api/calendar/events/{eventId}/complete", new { OccurrenceDate = occurrenceDate, Notes = notes });
+
+    public Task UncompleteOccurrenceAsync(int eventId, DateTime occurrenceDate) =>
+        _api.DeleteAsync($"api/calendar/events/{eventId}/complete?occurrenceDate={occurrenceDate:yyyy-MM-dd}");
+}
+
+public class ExpandedOccurrence
+{
+    public int EventId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public DateTime OccurrenceDate { get; set; }
+    public string Period { get; set; } = "AnyTime";
+    public bool IsChore { get; set; }
+    public string? Color { get; set; }
+    public int? GoatId { get; set; }
+    public string? GoatName { get; set; }
+    public string Recurrence { get; set; } = "None";
+    public bool Completed { get; set; }
+    public int? CompletionId { get; set; }
 }

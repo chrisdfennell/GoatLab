@@ -56,6 +56,8 @@ public class CalendarController : ControllerBase
         existing.Color = ev.Color;
         existing.GoatId = ev.GoatId;
         existing.Recurrence = ev.Recurrence;
+        existing.Period = ev.Period;
+        existing.IsChore = ev.IsChore;
 
         await _db.SaveChangesAsync();
         return NoContent();
@@ -159,4 +161,131 @@ public class CalendarController : ControllerBase
         await _db.SaveChangesAsync();
         return Ok(existing);
     }
+
+    // --- Recurring event expansion + completion ---
+
+    /// <summary>
+    /// Materializes virtual occurrences of recurring CalendarEvents within a date range.
+    /// Single (Recurrence=None) events are returned as-is. Recurring ones spawn one
+    /// occurrence per interval that falls inside the window.
+    /// </summary>
+    [HttpGet("expanded")]
+    public async Task<ActionResult<List<object>>> GetExpanded(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] bool? choresOnly)
+    {
+        var query = _db.CalendarEvents.Include(e => e.Goat).AsQueryable();
+        if (choresOnly == true) query = query.Where(e => e.IsChore);
+        var events = await query.ToListAsync();
+
+        var fromDate = from.Date;
+        var toDate = to.Date;
+
+        var completions = await _db.EventCompletions
+            .Where(c => c.OccurrenceDate >= fromDate && c.OccurrenceDate <= toDate)
+            .ToListAsync();
+
+        var occurrences = new List<object>();
+        foreach (var ev in events)
+        {
+            foreach (var occ in EnumerateOccurrences(ev, fromDate, toDate))
+            {
+                var completion = completions.FirstOrDefault(c =>
+                    c.CalendarEventId == ev.Id && c.OccurrenceDate.Date == occ.Date);
+
+                occurrences.Add(new
+                {
+                    eventId = ev.Id,
+                    title = ev.Title,
+                    description = ev.Description,
+                    occurrenceDate = occ,
+                    period = ev.Period.ToString(),
+                    isChore = ev.IsChore,
+                    color = ev.Color,
+                    goatId = ev.GoatId,
+                    goatName = ev.Goat?.Name,
+                    recurrence = ev.Recurrence.ToString(),
+                    completed = completion != null,
+                    completionId = completion?.Id
+                });
+            }
+        }
+        return Ok(occurrences.OrderBy(o => ((dynamic)o).occurrenceDate));
+    }
+
+    private static IEnumerable<DateTime> EnumerateOccurrences(CalendarEvent ev, DateTime fromDate, DateTime toDate)
+    {
+        var first = ev.Start.Date;
+        if (ev.Recurrence == RecurrenceInterval.None)
+        {
+            if (first >= fromDate && first <= toDate) yield return first;
+            yield break;
+        }
+
+        var cursor = first;
+        while (cursor < fromDate)
+        {
+            var next = Advance(cursor, ev.Recurrence);
+            if (next == cursor) yield break; // safety
+            cursor = next;
+            if (cursor > toDate) yield break;
+        }
+
+        while (cursor <= toDate)
+        {
+            yield return cursor;
+            cursor = Advance(cursor, ev.Recurrence);
+        }
+    }
+
+    private static DateTime Advance(DateTime from, RecurrenceInterval r) => r switch
+    {
+        RecurrenceInterval.Weekly      => from.AddDays(7),
+        RecurrenceInterval.BiWeekly    => from.AddDays(14),
+        RecurrenceInterval.Monthly     => from.AddMonths(1),
+        RecurrenceInterval.Quarterly   => from.AddMonths(3),
+        RecurrenceInterval.BiAnnually  => from.AddMonths(6),
+        RecurrenceInterval.Annually    => from.AddYears(1),
+        _                              => from.AddYears(100)
+    };
+
+    [HttpPost("events/{id}/complete")]
+    public async Task<ActionResult<EventCompletion>> CompleteOccurrence(int id, [FromBody] CompleteOccurrenceRequest req)
+    {
+        var ev = await _db.CalendarEvents.FindAsync(id);
+        if (ev is null) return NotFound();
+
+        var existing = await _db.EventCompletions
+            .FirstOrDefaultAsync(c => c.CalendarEventId == id && c.OccurrenceDate == req.OccurrenceDate.Date);
+        if (existing != null) return Ok(existing);
+
+        var completion = new EventCompletion
+        {
+            CalendarEventId = id,
+            OccurrenceDate = req.OccurrenceDate.Date,
+            CompletedAt = DateTime.UtcNow,
+            CompletedBy = req.CompletedBy,
+            Notes = req.Notes
+        };
+        _db.EventCompletions.Add(completion);
+        await _db.SaveChangesAsync();
+        return Ok(completion);
+    }
+
+    [HttpDelete("events/{id}/complete")]
+    public async Task<IActionResult> UncompleteOccurrence(int id, [FromQuery] DateTime occurrenceDate)
+    {
+        var existing = await _db.EventCompletions
+            .FirstOrDefaultAsync(c => c.CalendarEventId == id && c.OccurrenceDate == occurrenceDate.Date);
+        if (existing is null) return NoContent();
+        _db.EventCompletions.Remove(existing);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}
+
+public class CompleteOccurrenceRequest
+{
+    public DateTime OccurrenceDate { get; set; }
+    public string? CompletedBy { get; set; }
+    public string? Notes { get; set; }
 }

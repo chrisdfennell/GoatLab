@@ -155,6 +155,12 @@ namespace GoatLab.Server.Migrations
                     b.Property<int?>("GoatId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsChore")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Recurrence")
                         .HasColumnType("INTEGER");
 
@@ -700,6 +706,37 @@ namespace GoatLab.Server.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.EventCompletion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CalendarEventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CompletedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OccurrenceDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalendarEventId", "OccurrenceDate")
+                        .IsUnique();
+
+                    b.ToTable("EventCompletions");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.FamachaScore", b =>
@@ -1701,6 +1738,90 @@ namespace GoatLab.Server.Migrations
                     b.ToTable("Pens");
                 });
 
+            modelBuilder.Entity("GoatLab.Shared.Models.ProtocolDose", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DayOffset")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MedicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RecordType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Recurrence")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VaccinationProtocolId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicationId");
+
+                    b.HasIndex("VaccinationProtocolId");
+
+                    b.ToTable("ProtocolDoses");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.Purchase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("GoatId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PurchaseDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SellerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoatId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("Purchases");
+                });
+
             modelBuilder.Entity("GoatLab.Shared.Models.Sale", b =>
                 {
                     b.Property<int>("Id")
@@ -1878,6 +1999,9 @@ namespace GoatLab.Server.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("PurchaseId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("SaleId")
                         .HasColumnType("INTEGER");
 
@@ -1891,6 +2015,36 @@ namespace GoatLab.Server.Migrations
                     b.HasIndex("GoatId");
 
                     b.ToTable("Transactions");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.VaccinationProtocol", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AppliesTo")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsBuiltIn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VaccinationProtocols");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.WeightRecord", b =>
@@ -1978,6 +2132,17 @@ namespace GoatLab.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Checklist");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.EventCompletion", b =>
+                {
+                    b.HasOne("GoatLab.Shared.Models.CalendarEvent", "CalendarEvent")
+                        .WithMany("Completions")
+                        .HasForeignKey("CalendarEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CalendarEvent");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.FamachaScore", b =>
@@ -2214,6 +2379,41 @@ namespace GoatLab.Server.Migrations
                     b.Navigation("Barn");
                 });
 
+            modelBuilder.Entity("GoatLab.Shared.Models.ProtocolDose", b =>
+                {
+                    b.HasOne("GoatLab.Shared.Models.Medication", "Medication")
+                        .WithMany()
+                        .HasForeignKey("MedicationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GoatLab.Shared.Models.VaccinationProtocol", "VaccinationProtocol")
+                        .WithMany("Doses")
+                        .HasForeignKey("VaccinationProtocolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Medication");
+
+                    b.Navigation("VaccinationProtocol");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.Purchase", b =>
+                {
+                    b.HasOne("GoatLab.Shared.Models.Goat", "Goat")
+                        .WithMany()
+                        .HasForeignKey("GoatId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GoatLab.Shared.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Goat");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("GoatLab.Shared.Models.Sale", b =>
                 {
                     b.HasOne("GoatLab.Shared.Models.Customer", "Customer")
@@ -2270,6 +2470,11 @@ namespace GoatLab.Server.Migrations
             modelBuilder.Entity("GoatLab.Shared.Models.BreedingRecord", b =>
                 {
                     b.Navigation("KiddingRecords");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.CalendarEvent", b =>
+                {
+                    b.Navigation("Completions");
                 });
 
             modelBuilder.Entity("GoatLab.Shared.Models.Checklist", b =>
@@ -2330,6 +2535,11 @@ namespace GoatLab.Server.Migrations
             modelBuilder.Entity("GoatLab.Shared.Models.Pen", b =>
                 {
                     b.Navigation("Goats");
+                });
+
+            modelBuilder.Entity("GoatLab.Shared.Models.VaccinationProtocol", b =>
+                {
+                    b.Navigation("Doses");
                 });
 #pragma warning restore 612, 618
         }

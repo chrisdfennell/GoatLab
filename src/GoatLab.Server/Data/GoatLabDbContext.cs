@@ -34,6 +34,7 @@ public class GoatLabDbContext : DbContext
     public DbSet<MilkTestDay> MilkTestDays => Set<MilkTestDay>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<HarvestRecord> HarvestRecords => Set<HarvestRecord>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
 
@@ -57,9 +58,14 @@ public class GoatLabDbContext : DbContext
 
     // Calendar & Tasks
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
+    public DbSet<EventCompletion> EventCompletions => Set<EventCompletion>();
     public DbSet<Checklist> Checklists => Set<Checklist>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<ChecklistCompletion> ChecklistCompletions => Set<ChecklistCompletion>();
+
+    // Vaccination protocols
+    public DbSet<VaccinationProtocol> VaccinationProtocols => Set<VaccinationProtocol>();
+    public DbSet<ProtocolDose> ProtocolDoses => Set<ProtocolDose>();
 
     // Settings
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
@@ -140,6 +146,43 @@ public class GoatLabDbContext : DbContext
             .HasOne(c => c.Goat)
             .WithMany()
             .HasForeignKey(c => c.GoatId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Purchase -> Goat / Supplier (set-null on delete)
+        modelBuilder.Entity<Purchase>()
+            .HasOne(p => p.Goat)
+            .WithMany()
+            .HasForeignKey(p => p.GoatId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Purchase>()
+            .HasOne(p => p.Supplier)
+            .WithMany()
+            .HasForeignKey(p => p.SupplierId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // EventCompletion -> CalendarEvent (cascade)
+        modelBuilder.Entity<EventCompletion>()
+            .HasOne(c => c.CalendarEvent)
+            .WithMany(e => e.Completions)
+            .HasForeignKey(c => c.CalendarEventId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<EventCompletion>()
+            .HasIndex(c => new { c.CalendarEventId, c.OccurrenceDate })
+            .IsUnique();
+
+        // ProtocolDose -> Protocol (cascade); -> Medication (set null)
+        modelBuilder.Entity<ProtocolDose>()
+            .HasOne(d => d.VaccinationProtocol)
+            .WithMany(p => p.Doses)
+            .HasForeignKey(d => d.VaccinationProtocolId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ProtocolDose>()
+            .HasOne(d => d.Medication)
+            .WithMany()
+            .HasForeignKey(d => d.MedicationId)
             .OnDelete(DeleteBehavior.SetNull);
 
         // Lactation -> Goat (cascade); TestDay -> Lactation (cascade)

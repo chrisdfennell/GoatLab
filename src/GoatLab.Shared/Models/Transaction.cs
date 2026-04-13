@@ -28,6 +28,9 @@ public class Transaction
     /// <summary>Auto-created from a Sale. Mirrored payments live here so finance totals reflect sales.</summary>
     public int? SaleId { get; set; }
 
+    /// <summary>Auto-created from a Purchase (mirror of SaleId for the expense side).</summary>
+    public int? PurchaseId { get; set; }
+
     [MaxLength(1000)]
     public string? Notes { get; set; }
 

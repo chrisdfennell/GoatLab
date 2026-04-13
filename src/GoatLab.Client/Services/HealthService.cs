@@ -43,6 +43,96 @@ public class HealthService
 
     // Summary
     public Task<HealthSummary?> GetSummaryAsync() => _api.GetAsync<HealthSummary>("api/health/summary");
+
+    // Dashboard
+    public Task<HealthDashboardData?> GetDashboardAsync() => _api.GetAsync<HealthDashboardData>("api/health/dashboard");
+}
+
+public class HealthDashboardData
+{
+    public List<DashboardOverdue> OverdueMedical { get; set; } = new();
+    public List<DashboardUpcoming> UpcomingMedical { get; set; } = new();
+    public List<DashboardFamacha> FamachaAtRisk { get; set; } = new();
+    public List<DashboardBcs> BcsConcerns { get; set; } = new();
+    public List<DashboardWeightLoss> WeightLoss { get; set; } = new();
+    public List<DashboardSick> SickGoats { get; set; } = new();
+    public List<DashboardExpiringMed> ExpiringMeds { get; set; } = new();
+    public DashboardCounts Counts { get; set; } = new();
+}
+
+public class DashboardCounts
+{
+    public int Overdue { get; set; }
+    public int Upcoming { get; set; }
+    public int Famacha { get; set; }
+    public int Bcs { get; set; }
+    public int WeightLoss { get; set; }
+    public int Sick { get; set; }
+    public int ExpiringMeds { get; set; }
+}
+
+public class DashboardOverdue
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int GoatId { get; set; }
+    public string GoatName { get; set; } = string.Empty;
+    public DateTime? DueDate { get; set; }
+    public int DaysOverdue { get; set; }
+}
+
+public class DashboardUpcoming
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int GoatId { get; set; }
+    public string GoatName { get; set; } = string.Empty;
+    public DateTime? DueDate { get; set; }
+    public int DaysUntil { get; set; }
+}
+
+public class DashboardFamacha
+{
+    public int GoatId { get; set; }
+    public string GoatName { get; set; } = string.Empty;
+    public int Score { get; set; }
+    public DateTime Date { get; set; }
+}
+
+public class DashboardBcs
+{
+    public int GoatId { get; set; }
+    public string GoatName { get; set; } = string.Empty;
+    public int Score { get; set; }
+    public DateTime Date { get; set; }
+    public string Concern { get; set; } = string.Empty;
+}
+
+public class DashboardWeightLoss
+{
+    public int GoatId { get; set; }
+    public string GoatName { get; set; } = string.Empty;
+    public double LatestLbs { get; set; }
+    public double PriorLbs { get; set; }
+    public double LossPct { get; set; }
+    public DateTime Since { get; set; }
+}
+
+public class DashboardSick
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+}
+
+public class DashboardExpiringMed
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public DateTime? ExpirationDate { get; set; }
+    public double Quantity { get; set; }
+    public string? Unit { get; set; }
+    public bool Expired { get; set; }
 }
 
 public class HealthSummary

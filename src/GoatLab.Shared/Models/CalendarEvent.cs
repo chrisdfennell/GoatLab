@@ -26,5 +26,13 @@ public class CalendarEvent
 
     public RecurrenceInterval Recurrence { get; set; } = RecurrenceInterval.None;
 
+    /// <summary>When this is treated as a chore, what part of the day it belongs to.</summary>
+    public TaskPeriod Period { get; set; } = TaskPeriod.AnyTime;
+
+    /// <summary>If true, the event behaves as a recurring chore (shows on /chores with completion checkboxes).</summary>
+    public bool IsChore { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<EventCompletion> Completions { get; set; } = new List<EventCompletion>();
 }

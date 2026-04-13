@@ -114,6 +114,20 @@ public class ApiService
         catch { /* if the queue itself fails (e.g. SSR), swallow — the exception below conveys failure */ }
     }
 
+    public async Task<TResp?> PostAsync<TBody, TResp>(string url, TBody body)
+    {
+        HttpRequestException? networkErr = null;
+        try
+        {
+            var resp = await _http.PostAsJsonAsync(url, body);
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadFromJsonAsync<TResp>();
+        }
+        catch (HttpRequestException ex) { networkErr = ex; }
+        await HandleOfflineAsync("POST", url, body, networkErr);
+        return default;
+    }
+
     public async Task<T?> PostEmptyAsync<T>(string url)
     {
         var resp = await _http.PostAsync(url, null);
